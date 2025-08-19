@@ -1,0 +1,3 @@
+CREATE USER dag_runtime;
+ALTER USER dag_runtime WITH PASSWORD 'dag_100';
+GRANT ALL PRIVILEGES ON DATABASE dag TO dag_runtime;

@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:17.5-bookworm
+    volumes:
+      - ./deploy/local/postgres/postgres_data:/var/lib/postgresql/data
+      - ./deploy/local/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf
+      - ./deploy/local/postgres/db.sql:/docker-entrypoint-initdb.d/db.sql
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    ports:
+      - "9432:5432"
+    networks:
+      - dag
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready", "-d", "dag"]
+      interval: 30s
+      timeout: 60s
+      retries: 5
+      start_period: 80s
+
+  migrate:
+    build:
+      context: databases/postgres/atlas
+      dockerfile: Dockerfile
+    command: >
+      migrate apply
+        --dir 'file:///migrations'
+        --url 'postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable'
+        --allow-dirty
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - dag
+    volumes:
+      - ./databases/postgres/atlas/migrations/:/migrations
+
+volumes:
+  postgres_data:
+
+networks:
+  dag:
